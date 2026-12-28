@@ -2,11 +2,16 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eff2f6;color:#18253e;font:15px system-ui}header{background:#18253e;color:white;padding:18px 5%;letter-spacing:2px}header b{color:#77e2ca}main{max-width:1040px;margin:auto;padding:20px}section,article{background:white;border-radius:16px;padding:20px;margin-bottom:16px}h2{margin:0 0 16px}button,select,label{font:inherit;border:1px solid #d5deea;border-radius:9px;background:white;padding:10px;cursor:pointer;color:inherit}label,button:hover{background:#116d62;color:white}div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}p{line-height:1.7;color:#53647c}strong{color:#116d62}canvas{width:100%;display:block;cursor:crosshair}article{padding:8px;box-shadow:0 4px 18px #1522420d}#status{margin-top:16px} @page{size:A4;margin:6mm}@media print{header,section{display:none}body,main,article{background:white;margin:0;padding:0;box-shadow:none}article+article{break-before:page}canvas{width:auto;max-width:197mm;max-height:283mm;margin:auto}}
 #dropzone{display:block;text-align:center;background:#effaf8;color:#116d62;border:2px dashed #68b5a8;padding:18px;margin-bottom:14px;font-weight:600}#dropzone:hover{background:#dcf6ef}body.dragging:after{content:"여기에 악보를 놓으세요";position:fixed;inset:10px;display:grid;place-items:center;background:#eefcf7ed;border:3px dashed #116d62;color:#116d62;font-size:22px;font-weight:bold;pointer-events:none;border-radius:16px}
-</style>
-<header>☾ &nbsp; LUNA <b>CHORD</b></header><main><section><h2>악보 코드 변환</h2>
+#strings{gap:6px;margin-top:12px}#strings div{display:grid;gap:5px;text-align:center;background:#eef5f6;flex:1;min-width:40px;padding:6px 2px;border-radius:10px}#strings b{font-size:20px}#strings small{font-size:12px;color:#496274}#strings button{padding:6px;color:#106358}#strings button:disabled{opacity:.35}</style>
+<header>☾ &nbsp; LUNA <b>CHORD 1.6</b></header><main><section><h2>악보 코드 변환</h2>
 <label id=dropzone for=file>PDF·이미지를 이 창에 끌어다 놓거나 클릭하세요</label><div><label>＋ 악보 열기<input hidden id=file type=file accept=".pdf,.png,.jpg,.jpeg,.webp" multiple></label><button id=demo>예제 보기</button><button id=printBtn>인쇄</button><button id=save>PDF 저장</button><button id=undo>수정 취소</button></div>
-<p>PDF 또는 이미지 선택 → 원키와 목표 키 설정 → 파란 코드를 확인하고 저장하세요.</p>
+<p>PDF 또는 이미지 선택 → 자동 추정된 원키 확인 후 목표 키 선택 → 파란 코드를 확인하고 저장하세요.</p>
 <div>원키 <select id=a></select> → 목표 키 <select id=b></select><strong id=delta></strong><select id=styleKey><option>자동 표기</option><option>♯ 우선</option><option>♭ 우선</option></select><button id=orig>원본 보기</button></div>
+<div style="margin-top:10px"><strong id=keyInfo>악보를 열면 원키를 추정합니다.</strong><button id=restoreKey hidden>자동 추정값으로 복원</button></div><div style="margin-top:14px"><label><input type=checkbox id=tab checked> TAB 함께 변환</label><select id=oct><option value=0>가까운 음역</option><option value=12>한 옥타브 위</option><option value=-12>한 옥타브 아래</option></select><select id=limit><option>24</option><option>22</option><option>21</option><option>20</option></select>최대 프렛</div>
+<div style="margin-top:16px"><select id=count><option value=6>6현</option><option value=5>5현</option><option value=4>4현</option></select><strong id=tuneName></strong><button id=standard>표준 튜닝 복원</button></div>
+<div id=strings></div><p>왼쪽부터 낮은 줄 순서입니다. ▲ ▼로 개방현을 반음씩 조절하세요. 원본은 표준 튜닝으로 해석합니다. 악보 맨 아래가 저음 줄이며 남는 고음 줄은 흐리게 표시합니다.</p>
+<label style="display:block;margin-top:12px"><input type=checkbox id=lift> 최저음보다 낮은 화음만 한 옥타브 올리기</label>
+<p style="margin-bottom:0">체크하면 음수 프렛이 생기는 위치에서 동시에 치는 음을 모두 한 옥타브 올립니다. 단음에도 적용됩니다. 보라색은 옥타브를 올린 음입니다.</p><p id=stats></p><p>파랑은 같은 줄, 초록은 이동한 줄입니다. 빨간 음수는 최저음 미만, !는 동시 연주 또는 최대 프렛 범위 초과입니다. 줄 수는 원본 이하로 선택하세요. 숫자가 텍스트인 일부 TAB PDF만 지원합니다. 프렛 클릭으로 원래 번호 수정 · 인식 취소가 가능합니다. 이미지와 스캔본은 코드만 지원합니다.</p>
 <p>코드를 클릭하면 원래 코드를 수정할 수 있습니다. 빈칸으로 확인하면 인식을 취소합니다. 누락된 코드는 왼쪽 위부터 오른쪽 아래까지 드래그해 추가하세요. 음표와 조표는 그대로 유지됩니다.</p>
 <strong id=status>악보를 선택하세요. 모든 처리는 이 기기에서 진행됩니다.</strong></section><aside></aside></main>
 <script>/**
@@ -53,6 +58,53 @@ b.value='D'
 const pc=k=>Math.max(sharp.indexOf(k.replace(/m$/,'')),flat.indexOf(k.replace(/m$/,'')))
 const norm=s=>s.trim().replaceAll('♯','#').replaceAll('♭','b')
 const re=/^([A-G][#b]?)((?:maj|min|dim|aug|sus|add|omit|no|alt|dom|[mMΔø°+(),#b0-9-]|\/\d+)*)(?:\/([A-G][#b]?))?$/
+let manualKey=false,guess=null
+function marked(text,filename=false){
+ text=norm(text)
+ const hit=text.match(/(?:\b(?:original\s+)?key(?:\s+of)?|원키|조성)\s*[:=：-]?\s*([A-G][#b]?)\s*(major|minor|maj|min|m|장조|단조)?(?![a-z0-9#])/i)
+ || text.match(/(?:^|[\s_(\[-])([A-G][#b]?)\s*(major|minor|maj|min|m|장조|단조)?\s*(?:key|키)(?![a-z])/i)
+ || (filename&&text.match(/(?:\(|\[|[_ -])([A-G][#b]?)\s*(major|minor|maj|min|m|장조|단조)?[)\]]?$/))
+ if(!hit)return
+ const key=hit[1][0].toUpperCase()+hit[1].slice(1).toLowerCase()+(/^(minor|min|m|단조)$/i.test(hit[2]||'')&&hit[2]!=='M'?'m':'')
+ if([...a.options].some(o=>o.value===key))return key
+}
+function fromChords(list){
+ let chords=list.map(s=>s.match(re)).filter(m=>m&&pc(m[1])>=0).map(([,r,s])=>({root:pc(r),minor:/^(m(?!aj)|-)/.test(s),neutral:/sus|^5/.test(s),dim:/dim|ø|°|m7b5/.test(s),dom:/^(7|9|13)/.test(s)}))
+ if(chords.length<3||new Set(chords.map(c=>c.root)).size<2)return null
+ let candidates=[]
+ for(let minor of [false,true])for(let k=0;k<12;k++){
+ let score=0,tonics=0
+ chords.forEach((c,i)=>{
+ let degree=(c.root-k+12)%12
+ let quality=(minor?[1,-1,2,0,-1,1,-1,1,0,-1,0,2]:[0,-1,1,-1,1,0,-1,0,-1,1,-1,2])[degree]
+ let match=quality>=0&&(c.neutral||quality===(c.dim?2:+c.minor)||minor&&degree===7&&!c.minor)
+ score+=match?2:-2
+ if(match&&degree===0){tonics++;score+=1.6+(i===0?3:0)+(i===chords.length-1?4:0)}
+ if(degree===7&&c.dom)score+=2
+ if(degree===7&&chords[i+1]?.root===k&&match)score+=1.5
+ })
+ if(tonics)candidates.push({k,minor,score})
+ }
+ let result=candidates.sort((a,b)=>b.score-a.score)[0]
+ if(!result||result.score<=0)return null
+ let {k,minor}=result
+ let name=(list.some(s=>/^[A-G]b/.test(s))||(!list.some(s=>s.includes('#'))&&(minor?[3,10]:[1,3,8,10]).includes(k))?flat:sharp)[k]
+ return name+(minor?'m':'')
+}
+function showKey(){
+ $('keyInfo').textContent=(manualKey?'직접 선택 · '+a.value+'  /  ':'')+(guess?'자동 추정 '+guess.key+' · '+guess.source:'원키를 확인해 주세요.')
+ $('restoreKey').hidden=!manualKey||!guess
+}
+function detectKey(name,header){
+ const printed=marked(header),fileKey=marked(name.replace(/\.[^.]+$/,''),true),harm=fromChords(pages.flatMap(p=>p.items.map(t=>t.s)))
+ const key=printed||fileKey||harm
+ guess=key?{key,source:printed?'악보 키 표기':fileKey?'파일명':'코드 진행'}:null
+ if(key&&!manualKey)a.value=key
+ showKey();draw()
+}
+a.addEventListener('change',()=>{manualKey=true;showKey()})
+$('restoreKey').onclick=()=>{manualKey=false;a.value=guess.key;showKey();draw()}
+
 function change(s){
  let [,root,suf,bass]=s.match(re),d=pc(b.value)-pc(a.value)
  let f=$('styleKey').selectedIndex,use=f===2||(!f&&(/b/.test(b.value)||['F','Dm','Gm','Cm','Fm'].includes(b.value)))
@@ -60,22 +112,122 @@ function change(s){
  return note(root)+suf+(bass?'/'+note(bass):'')
 }
 let pages=[],historyList=[],original=false,busy=false
+function shift(){return (pc(b.value)-pc(a.value)+18)%12-6+Number($('oct').value)}
+function invalid(n){return n<0||n>Number($('limit').value)}
+const base=[40,45,50,55,59,64],offsets=[0,0,0,0,0,0]
+function tuning(){return base.slice(0,+$('count').value).map((v,i)=>v+offsets[i])}
+function controls(){
+ const panel=$('strings');panel.replaceChildren()
+ let notes=tuning()
+ notes.forEach((n,i)=>{
+ let cell=document.createElement('div'),name=(notes.length-i)+'번 줄'
+ cell.innerHTML='<small>'+name+'</small><button aria-label="'+name+' 반음 올리기">▲</button><b>'+sharp[n%12]+'<small>'+ (Math.floor(n/12)-1)+'</small></b><button aria-label="'+name+' 반음 내리기">▼</button><small>'+(offsets[i]>0?'+':'')+offsets[i]+'</small>'
+ cell.querySelectorAll('button').forEach((btn,j)=>{
+ let by=j?-1:1;btn.disabled=Math.abs(offsets[i]+by)>12
+ btn.onclick=()=>{offsets[i]+=by;controls();draw()}
+ })
+ panel.append(cell)
+ })
+ $('tuneName').textContent=(notes.every((n,i)=>n===base[i])?'STANDARD':'CUSTOM')+' · '+notes.map(n=>sharp[n%12]).join('  ')
+}
+$('count').onchange=()=>{offsets.fill(0);controls();draw()}
+$('standard').onclick=()=>{offsets.fill(0);controls();draw()}
+controls()
+function locate(c,tabs){
+ if(!tabs.length)return []
+ let {width:w,height:h}=c,pix=c.getContext('2d').getImageData(0,0,w,h).data,lines=[]
+ let weight=0,total=0
+ for(let y=0;y<h;y++){
+ let k=0
+ for(let x=0;x<w;x+=3)k+=255-pix[4*(y*w+x)]
+ if(k*3/w>135){total+=k*(y+.5);weight+=k}
+ else if(weight){lines.push(total/weight);weight=total=0}
+ }
+ let systems=[]
+ for(let t of tabs){
+ let j=lines.findIndex(y=>Math.abs(y-t.y)<t.h*.39)
+ if(j<0)continue
+ let l=j,r=j
+ const near=i=>lines[i+1]-lines[i]>t.h*.57&&lines[i+1]-lines[i]<t.h*1.39
+ while(l>0&&near(l-1))l--
+ while(r+1<lines.length&&near(r))r++
+ if(r-l<3||r-l>5)continue
+ let rows=systems.find(a=>a[0]===lines[r])
+ if(!rows){rows=lines.slice(l,r+1).reverse();systems.push(rows)}
+ t.rows=rows;t.src=r-j
+ }
+ return systems
+}
+function arrange(p,d){
+ let notes=tuning(),limit=+$('limit').value
+ p.moves=[];p.errors=0;p.low=0;p.lifted=0
+ for(let t of p.tabs)if(!t.rows)p.errors++
+ for(let rows of p.systems){
+ let list=p.tabs.filter(t=>t.rows===rows).sort((a,b)=>a.x-b.x),N=Math.min(rows.length,notes.length)
+ let pitches=notes.slice(0,N),lo=Math.min(...pitches)
+ for(let k=0;k<list.length;){
+ let group=[list[k++]]
+ while(k<list.length&&list[k].x-group[0].x<group[0].h*.37&&!group.some(t=>t.src===list[k].src))group.push(list[k++])
+ const raise=$('lift').checked&&group.some(t=>base[t.src]+t.n+d<lo)
+ let states=new Map([[0,{cost:0,path:[]}]])
+ for(let t of group){
+ let pitch=base[t.src]+t.n+d+(raise?12:0),next=new Map()
+ for(let [mask,state] of states)for(let i=0;i<N;i++){
+ let fret=pitch-pitches[i]
+ if(mask&(1<<i)||fret>limit||fret<0&&pitches[i]!==lo)continue
+ let m=mask|(1<<i),cost=state.cost+(i===t.src?0:100)+Math.abs(t.src-i)*6+Math.abs(fret-t.n)/10
+ if(!next.has(m)||next.get(m).cost>cost)next.set(m,{cost,path:[...state.path,{t,i,fret,y:rows[i]}]})
+ }
+ states=next
+ }
+ let best=[...states.values()].sort((a,b)=>a.cost-b.cost)[0]
+ if(!best){p.errors+=group.length;for(let t of group)p.moves.push({t,i:t.src,y:rows[t.src],fret:'!',error:true})}
+ else {if(raise)p.lifted++;for(let m of best.path){m.raised=raise;p.moves.push(m);if(m.fret<0)p.low++}}
+ }
+ }
+}
+function paintTab(g,p){
+ for(let {t} of p.moves){
+ let y=t.rows[t.src],w=t.w+1,h=t.h*.84
+ g.fillStyle='white';g.fillRect(t.x-w/2,y-h/2,w,h)
+ g.fillStyle='#222';g.fillRect(t.x-w/2,y-1,w,2)
+ }
+ for(let rows of p.systems){
+ for(let i=+$('count').value;i<rows.length;i++){
+ g.fillStyle='rgba(255,255,255,.87)';g.fillRect(0,rows[i]-2.1,p.c.width,4.2)
+ }
+ }
+ g.textAlign='center';g.textBaseline='middle'
+ for(let {t:{x,h,src},i,y,fret,error,raised} of p.moves){
+ let w=h*(String(fret).length===1?.78:1.33)
+ g.fillStyle='white';g.fillRect(x-w/2,y-h*.40,w,h*.80)
+ g.font='bold '+h*.98+'px Arial';g.fillStyle=error||fret<0?'#c31b28':raised?'#7622b2':i===src?'#0049ab':'#007756'
+ g.fillText(String(fret),x,y+.035*h,w-.5)
+ }
+ g.textAlign='left'
+}
 function draw(){
- let d=(pc(b.value)-pc(a.value)+18)%12-6
+ let d=shift(),sum=key=>pages.reduce((n,p)=>n+p[key],0)
+ for(let p of pages)arrange(p,d)
+ let all=pages.flatMap(p=>p.tabs),bad=sum('errors')+sum('low')
+ $('stats').textContent=!$('tab').checked?'코드만 변환 · TAB 원본 유지':!all.length?'인식된 TAB 없음':'TAB '+all.length+'개 · 줄 이동 '+pages.flatMap(p=>p.moves).filter(m=>m.i!==m.t.src).length+'개 · 옥타브 올림 '+sum('lifted')+'곳 · 최저음 미만 '+sum('low')+'개 · 배치 불가 또는 줄 미인식 '+sum('errors')+'개'
+ $('stats').style.color=bad&&$('tab').checked?'#bb2032':'#116d62'
  $('delta').textContent=(d>0?'+':'')+d+' 반음'+(a.value.endsWith('m')!==b.value.endsWith('m')?' · 장단조 성격 유지':'')
- for(let {c,out,items} of pages){
+ for(let p of pages){let {c,out,items,tabs}=p;
  let g=out.getContext('2d');g.drawImage(c,0,0)
  if(original)continue
- for(let {x,y,w,h} of items){g.fillStyle='white';g.fillRect(x-1,y-1,w+2,h+2)}
+ if($('tab').checked)paintTab(g,p)
+ for(let {x,y,w,h,top=0} of items){g.fillStyle='white';g.fillRect(x-1,y-1-top,w+2,h+2+top)}
  for(let {x,y,w,h,s} of items){g.fillStyle='#164ba3';g.font='bold '+h*1.22+'px Arial';g.textBaseline='middle';g.fillText(change(s),x,y+h*.54,Math.min(out.width-x,w+h*.85))}
  }
 }
-for(let el of [a,b,$('styleKey')])el.onchange=draw
+for(let el of [a,b,$('styleKey'),$('oct'),$('tab'),$('limit'),$('lift')])el.onchange=draw
 $('orig').onclick=()=>{original=!original;$('orig').textContent=original?'변환 보기':'원본 보기';draw()}
-$('undo').onclick=()=>{let r=historyList.pop();if(r){r.p.items=r.old;draw()}}
+$('undo').onclick=()=>{let r=historyList.pop();if(r){if(r.tabs)r.p.tabs=r.tabs;else r.p.items=r.old;draw()}}
 function ready(){
  if(busy)return false
  if(!pages.length){msg.textContent='먼저 악보를 열어 주세요.';return false}
+ if($('tab').checked&&pages.some(p=>p.low||p.errors))return alert('배치 불가 또는 최저음 미만입니다. 튜닝, 현 수, 키 또는 음역을 확인하세요.')
  if(original)$('orig').click()
  return true
 }
@@ -115,13 +267,21 @@ $('save').onclick=()=>{
   msg.textContent=pages.length+'쪽 PDF 다운로드를 요청했습니다.'
  }catch{msg.textContent='PDF 생성 실패 · 인쇄 버튼에서 PDF로 저장을 선택해 주세요.'}
 }
-function add(c,items){
- let out=c.cloneNode(),p={c,out,items},art=document.createElement('article');art.append(out);box.append(art);pages.push(p)
+function add(c,items,tabs=[]){
+ let out=c.cloneNode(),p={c,out,items,tabs,systems:locate(c,tabs)},art=document.createElement('article');art.append(out);box.append(art);pages.push(p)
  let start,point=e=>[e.offsetX*out.width/out.clientWidth,e.offsetY*out.height/out.clientHeight]
  out.onpointerdown=e=>{start=point(e);out.setPointerCapture(e.pointerId)}
  out.onpointerup=e=>{
  if(!start||original||busy)return
  let [x,y]=start,[u,v]=point(e);start=null
+ let hit=$('tab').checked&&p.moves.find(m=>Math.abs(m.t.x-x)<Math.max(m.t.w/2,m.t.h*.61)&&Math.abs(m.y-y)<m.t.h*.425)?.t
+ if(hit){
+ let val=prompt('원래 프렛 번호 (0~36) · 비우면 원본 유지',hit.n)
+ if(val===null)return
+ if(val!==''&&(!/^\d{1,2}$/.test(val)||+val>36))return alert('번호를 확인하세요.')
+ historyList.push({p,tabs:p.tabs.slice()})
+ p.tabs=p.tabs.flatMap(t=>t!==hit?[t]:val===''?[]:[{...t,n:+val}]);draw();return
+ }
  let r=p.items.find(t=>x>=t.x-3&&x<=t.x+t.w+t.h*.8&&y>=t.y-3&&y<=t.y+t.h+3)
  if(!r&&(u-x<5||v-y<5))return
  let s=prompt('원키 기준 코드 입력 (예: F#m7/C#) · 비우면 제거',r?.s||'')
@@ -134,8 +294,8 @@ function add(c,items){
  draw()
 }
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h);return c}
-function reset(){pages=[];historyList=[];box.replaceChildren();if(original)$('orig').click()}
-$('demo').onclick=()=>{if(busy)return;reset();let c=canvas(1100,330),g=c.getContext('2d');g.fillStyle='#222';g.font='bold 36px Arial';let items=['C','G/B','Am7','Fmaj7'].map((s,i)=>{let x=70+i*245;g.fillText(s,x,117);g.fillRect(x,150,2,75);return {s,x,y:89,w:g.measureText(s).width,h:32}});for(let i=0;i<5;i++)g.fillRect(70,150+i*19,960,2);add(c,items);msg.textContent='예제 · 원키 C'}
+function reset(){manualKey=false;guess=null;showKey();pages=[];historyList=[];box.replaceChildren();if(original)$('orig').click()}
+$('demo').onclick=()=>{if(busy)return;reset();let c=canvas(1100,330),g=c.getContext('2d');g.fillStyle='#222';g.font='bold 36px Arial';let items=['C','G/B','Am7','Fmaj7'].map((s,i)=>{let x=70+i*245;g.fillText(s,x,117);g.fillRect(x,150,2,75);return {s,x,y:89,w:g.measureText(s).width,h:32}});for(let i=0;i<5;i++)g.fillRect(70,150+i*19,960,2);add(c,items);detectKey('','');msg.textContent='예제 · 원키 C'}
 $('file').onchange=e=>{
  const files=[...e.target.files];e.target.value='';loadFiles(files)
 }
@@ -156,13 +316,33 @@ async function loadFiles(files){
  if(files.some(f=>!/[.](pdf|png|jpe?g|webp)$/i.test(f.name))){
  msg.textContent='PDF, JPG, PNG, WEBP 파일만 선택해 주세요.';return
  }
- busy=true;reset();let failed=false
+ busy=true;reset();let failed=false,header=""
  async function processPage(c,words=[]){
  msg.textContent=(pages.length+1)+'쪽 코드 인식 중…'
  function filter(list){return list.map(t=>({...t,s:norm(t.s)})).filter(t=>re.test(t.s)&&t.w>0)}
- let items=filter(words)
- if(!items.length)try{items=filter(await scan(c))}catch(err){console.error(err);failed=true}
- add(c,items)
+ let tabs=[],groups=new Map()
+ for(let t of words){if(!groups.has(t.font))groups.set(t.font,[]);groups.get(t.font).push(t)}
+ let digits=[...groups.values()].filter(group=>group.length>=4&&group.every(t=>/^\d+$/.test(t.s)&&t.h<19&&t.h>10&&t.w/t.s.length/t.h>.38&&t.w/t.s.length/t.h<1.1)).flat()
+ for(let t of digits){
+ let chunks=t.s.length>2&&t.s.length%2===0?t.s.match(/../g):[t.s]
+ if(chunks.some(s=>Number(s)>36))continue
+ chunks.forEach((s,i)=>tabs.push({x:t.x+t.w*(i+.5)/chunks.length,y:t.base-t.h*.375,w:t.w/chunks.length,h:t.h,n:+s}))
+ }
+ let items=filter(words).filter(t=>!words.some(q=>q.font===t.font&&q.s==='T'&&Math.abs(q.x-t.x)<t.h&&Math.abs(q.y-t.y)<2*t.h))
+ if(tabs.length){
+ let chordFonts=new Set(words.filter(t=>t.s==='m'||t.s.includes('/')&&re.test(t.s)).map(t=>t.font))
+ if(items.some(t=>chordFonts.has(t.font)))items=items.filter(t=>chordFonts.has(t.font))
+ }
+ for(let t of items){
+ for(let i=0;i<2;i++){
+ let q=words.find(q=>/^(b|♭|#|♯|m|maj7|7)$/.test(q.s)&&Math.abs(q.x-t.x-t.w)<t.h*.26&&Math.abs(q.base-t.base)<t.h*.48&&re.test(t.s+norm(q.s))&&(q.s!=='7'||q.font===t.font))
+ if(!q)break
+ t.s+=norm(q.s);t.w=q.x+q.w-t.x
+ if(/[b♭#♯]/.test(q.s))t.top=t.h*.4
+ }
+ }
+ if(!items.length&&!tabs.length)try{items=filter(await scan(c))}catch(err){console.error(err);failed=true}
+ add(c,items,tabs)
  }
  try{for(let file of files){
  if(/\.pdf$/i.test(file.name)){
@@ -171,13 +351,18 @@ async function loadFiles(files){
  let pg=await pdf.getPage(n),vp=pg.getViewport({scale:1800/pg.getViewport({scale:1}).width}),c=canvas(vp.width,vp.height)
  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise
  let tc=await pg.getTextContent()
+ if(!pages.length)header=tc.items.filter(t=>t.transform&&pdfjsLib.Util.transform(vp.transform,t.transform)[5]<c.height*.29).map(t=>t.str).join(' ')
  await processPage(c,tc.items.flatMap(t=>{
  let m=pdfjsLib.Util.transform(vp.transform,t.transform),h=t.height*vp.scale,w=t.width*vp.scale
- return [...t.str.matchAll(/\S+/g)].map(k=>({s:k[0],x:m[4]+w*k.index/t.str.length,y:m[5]-.84*h,w:w*k[0].length/t.str.length,h:h*1.02}))
+ let parts=[...t.str.matchAll(/\S+/g)],len=parts.reduce((n,k)=>n+k[0].length,0)
+ let unit=parts.length&&/^([0-9 ]+)$/.test(t.str)?Math.min(.711*h,w/len):w/t.str.length
+ let gap=parts.length>1?(w-unit*len)/(parts.length-(t.str.endsWith(" ")?0:1)):0,left=m[4]
+ return parts.map(k=>{let width=unit*k[0].length,x=left;left+=width+gap;return {font:t.fontName,base:m[5],s:k[0],x,y:m[5]-.84*h,w:width,h}})
  }))
  }await pdf.destroy()
  }else{let im=await createImageBitmap(file),z=Math.min(2,2000/im.width,3500/im.height),c=canvas(im.width*z,im.height*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();await processPage(c)}
  }
+ detectKey(files[0].name,header)
  msg.textContent=pages.length+'쪽 · 코드 후보 '+pages.reduce((n,p)=>n+p.items.length,0)+'개 · '+(failed?'일부 자동 인식 실패 · ':'')+'저장 전 원본과 비교하세요.'
  }catch(err){console.error(err);msg.textContent='파일을 열 수 없습니다. 암호 없는 PDF 또는 이미지로 시도하세요.'}finally{busy=false}
 }
