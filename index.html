@@ -29,14 +29,42 @@ nav a,#tools a{text-align:center;padding:12px 0;font-weight:600;color:#0b6059;te
 }
 @media screen and (max-width:335px){#strings{grid-template-columns:repeat(3,minmax(0,1fr))}#strings:has(>div:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{#tools,nav{display:none}aside{overflow:visible}article{width:auto}}
-#status:empty{display:none}#actions{margin-bottom:14px}</style>
-<header>☾ &nbsp; LUNA <b>CHORD 1.9</b></header><main id="top"><section><h2>악보 코드 변환</h2><nav><a href="#keys">키 설정</a><a href="#tuning">튜닝</a><a href="#tools">악보</a></nav>
+#status:empty{display:none}#actions{margin-bottom:14px}#switcher{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eef2f6;padding:4px;border-radius:12px;margin-bottom:14px}
+#switcher button{border:0;font-weight:700;font-size:clamp(14px,4vw,18px);padding:12px 2px;background:transparent;color:#44576b}
+#switcher [aria-pressed=true],#choices [aria-pressed=true]{background:#116d62;color:white}
+#convert,#scales,#results,#neck,.hero{display:block;min-width:0}
+#scales small,#scaleNotes{display:block;margin:12px 0;font-size:14px;line-height:1.6;color:#51667a}
+#scaleNotes{font-size:17px;color:#116d62}
+#scales .hero{background:#162941;color:white;padding:16px;border-radius:14px;margin:14px 0}
+#scales .hero small{color:#8de3ce;margin:0}#best{margin:5px 0}
+#neck{overflow-x:auto;margin-top:12px;background:#eef3f7;border-radius:12px;padding:8px}
+#neck div{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;min-width:490px;background:linear-gradient(transparent 48%,#afbfca 48% 52%,transparent 52%)}
+#neck div:first-child{background:none}
+#neck span{display:grid;place-items:center;font-size:13px;margin:2px auto;border-radius:50%;width:31px;height:31px}
+.tone{background:#bde8dd}.tonic{background:#116d62;color:white}
+.filters select{flex:1}
+@media screen and (max-width:760px){#actions label{grid-column:1/-1}#choices button{font-size:14px}}
+</style>
+<header>☾ &nbsp; LUNA <b>CHORD 2.0</b></header><main id="top"><section><div id=switcher><button id=chordTab aria-pressed=true>악보 코드 변환</button><button id=scaleTab aria-pressed=false>스케일 추천</button></div>
 <label id=dropzone for=file>눌러서 PDF·이미지 선택 또는 드래그</label><div id=actions><label>＋ 악보 열기<input hidden id=file type=file accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.png,.jpg,.jpeg,.webp" multiple></label><button id=printBtn>인쇄</button><button id=save>PDF 저장</button></div>
 <strong id=status aria-live="polite"></strong>
-<div id=keys><span>원키 <select id=a></select></span><span>목표 키 <select id=b></select></span><strong id=delta></strong></div>
+<div id=convert><nav><a href="#keys">키 설정</a><a href="#tuning">튜닝</a><a href="#tools">악보</a></nav><div id=keys><span>원키 <select id=a></select></span><span>목표 키 <select id=b></select></span><strong id=delta></strong></div>
 <div id=tuning style="margin-top:16px"><select id=count><option value=6>6현</option><option value=5>5현</option><option value=4>4현</option></select><strong id=tuneName></strong><button id=standard>표준 튜닝 복원</button></div>
 <div id=strings></div>
-<label style="display:block;margin-top:12px"><input type=checkbox id=lift> 최저음보다 낮은 화음만 한 옥타브 올리기</label></section><div id=tools><a href="#top">↑ 설정</a><button id=minus aria-label="축소">−</button><output id=percent>100%</output><button id=plus aria-label="확대">＋</button><button id=editmode>영역 추가</button><button id=export2>저장</button></div><aside></aside></main>
+<label style="display:block;margin-top:12px"><input type=checkbox id=lift> 최저음보다 낮은 화음만 한 옥타브 올리기</label></div>
+<div id=scales hidden>
+<div class=filters><select id=basis aria-label="분석 기준"><option value=target>변환 키 기준</option><option value=source>원키 기준</option></select><select aria-label="페이지" id=range></select></div>
+<small id=keyDisplay></small><p id=noChords></p>
+<div id=results>
+<div>코드별 추천 <select id=focusChord></select></div>
+<div class=hero><small>추천 1순위</small><h2 id=best></h2><span id=why></span></div>
+<div id=choices></div><strong id=scaleNotes></strong><small id=outside></small>
+<div><b>현재 튜닝 지판</b><select id=position><option value=0>0–12 프렛</option><option value=5>5–17 프렛</option><option value=12>12–24 프렛</option></select></div>
+<div id=neck></div>
+<small>진한 초록은 으뜸음입니다. 첫 줄이 1번 줄이며 지판은 좌우로 밀 수 있습니다.</small>
+<small>인식된 코드와 조성을 기준으로 추천합니다. 멜로디와 연주 시간은 반영하지 않습니다.</small>
+</div></div>
+</section><div id=tools><a href="#top">↑ 설정</a><button id=minus aria-label="축소">−</button><output id=percent>100%</output><button id=plus aria-label="확대">＋</button><button id=editmode>영역 추가</button><button id=export2>저장</button></div><aside></aside></main>
 <script>/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -222,7 +250,103 @@ function paintTab(g,p){
  }
  g.textAlign='left'
 }
+const patterns=[
+ ['메이저',[0,2,4,5,7,9,11]],['내추럴 마이너',[0,2,3,5,7,8,10]],
+ ['믹솔리디안',[0,2,4,5,7,9,10]],['도리안',[0,2,3,5,7,9,10]],
+ ['리디안',[0,2,4,6,7,9,11]],['프리지안',[0,1,3,5,7,8,10]],
+ ['하모닉 마이너',[0,2,3,5,7,8,11]],['로크리안',[0,1,3,5,6,8,10]],
+ ['디미니시드 (전음–반음)',[0,2,3,5,6,8,9,11]],['홀톤',[0,2,4,6,8,10]],
+ ['메이저 펜타토닉',[0,2,4,7,9]],['마이너 펜타토닉',[0,3,5,7,10]],['마이너 블루스',[0,3,5,6,7,10]]
+]
+const mod12=x=>(x%12+12)%12
+function pitchIndex(n){return pc(n)>=0?pc(n):({Cb:11,'B#':0,Fb:4,'E#':5})[n]}
+function harmony(s){
+ const [,root,q,bass]=s.match(re),r=pitchIndex(root),dim=/dim|°|ø/.test(q),minor=/^(m(?!aj)|-)/.test(q)||dim
+ let t=[0]
+ if(!/^5$|no3|omit3/.test(q))t.push(q.includes('sus2')?2:q.includes('sus')?5:minor?3:4)
+ if(!/no5|omit5/.test(q))t.push(dim||q.includes('b5')?6:/aug|\+|#5/.test(q)?8:7)
+ if(/7|ø|^(?:maj|M|m|min)?(?:9|11|13)/.test(q))t.push(/maj|M|Δ/.test(q)?11:/dim7|°7/.test(q)?9:10)
+ if(/6|13/.test(q))t.push(q.includes('b13')?8:9)
+ if(/9/.test(q))t.push(q.includes('b9')?1:q.includes('#9')?3:2)
+ if(/11/.test(q))t.push(q.includes('#11')?6:5)
+ let tones=t.map(i=>mod12(r+i));if(bass)tones.push(pitchIndex(bass))
+ return {s,r,root,minor,tones:[...new Set(tones)]}
+}
+function switchMode(on){
+ $('convert').hidden=on;$('scales').hidden=!on
+ for(let id of ['tools','printBtn','save'])$(id).hidden=on
+ box.hidden=on
+ $('scaleTab').setAttribute('aria-pressed',on);$('chordTab').setAttribute('aria-pressed',!on)
+ if(on)recommend()
+}
+$('scaleTab').onclick=()=>switchMode(true)
+$('chordTab').onclick=()=>switchMode(false)
+function choose(id,entries){
+ const el=$(id),old=el.value
+ el.replaceChildren(...entries.map(([key,label])=>new Option(label,key)))
+ if(entries.some(([key])=>String(key)===old))el.value=old
+}
+function recommend(){
+ if($('scales').hidden)return
+ let target=$('basis').value==='target',title=target?b.value.replace(/m$/,'')+(a.value.endsWith('m')?'m':''):a.value
+ $('keyDisplay').textContent='원키 '+a.value+'  →  변환 키 '+(b.value.replace(/m$/,'')+(a.value.endsWith('m')?'m':''))
+ choose('range',[['all','곡 전체'],...pages.map((p,i)=>[i,(i+1)+'쪽'])])
+ const selected=$('range').value,items=(selected==='all'?pages:[pages[+selected]]).flatMap(p=>p.items).map(t=>harmony(target?change(t.s):t.s))
+ $('results').hidden=!items.length
+ $('noChords').hidden=!!items.length
+ $('noChords').textContent=busy?'코드 분석 중…':!pages.length?'위에서 악보를 열면 스케일을 추천합니다.':'인식된 코드가 없습니다. 코드 변환 탭에서 코드 기호를 추가하세요.'
+ if(!items.length)return
+ let unique=[...new Set(items.map(c=>c.s))]
+ choose('focusChord',[['all','전체 진행'],...unique.map(s=>[s,s])])
+ let chord=items.find(c=>c.s===$('focusChord').value),group=chord?[chord]:items
+ let root=chord?chord.root:title.replace(/m$/,''),r=pitchIndex(root),minor=chord?chord.minor:title.endsWith('m')
+ let names=/b/.test(title)||['F','Dm','Gm','Cm','Fm'].includes(title)?flat:sharp
+ let spell=n=>n===r?root:names[n]
+ const make=(i)=>patterns[i][1].map(j=>mod12(j+r))
+ function score(notes,cs){
+ let total=0,matched=0
+ for(let c of cs)for(let n of c.tones){total++;if(notes.includes(n))matched++}
+ return matched/total
+ }
+ let ranked=patterns.map(([name],i)=>{
+ let notes=make(i),fit=score(notes,group),context=score(notes,items)
+ let points=fit*(chord?100:90)+(chord?context*18:0)+(i===+minor?1.8:0)-(i>=8?5:0)
+ return {name,i,notes,points}
+ }).sort((x,y)=>y.points-x.points)
+ let best=ranked[0],matched=group.filter(c=>c.tones.every(n=>best.notes.includes(n))).length
+ $('best').textContent=root+' '+best.name
+ $('why').textContent=chord?chord.s+' 구성음 '+chord.tones.map(spell).join(' · ')+(matched?'을 모두 포함합니다.':' 중 일부만 포함합니다.'):'코드 '+group.length+'개 중 '+matched+'개의 구성음을 모두 포함합니다.'
+ $('choices').replaceChildren()
+ function show(entry){
+ for(let btn of $('choices').children)btn.setAttribute('aria-pressed',btn.dataset.id==entry.i)
+ const notes=entry.notes
+ $('scaleNotes').textContent=notes.map(spell).join('  ·  ')
+ const miss=[...new Set(group.filter(c=>c.tones.some(n=>!notes.includes(n))).map(c=>c.s))]
+ $('outside').textContent=miss.length?'스케일 밖의 음이 있는 코드  '+miss.join(', '):'분석한 코드의 구성음이 모두 들어갑니다.'
+ $('neck').replaceChildren()
+ let start=+$('position').value
+ for(let open of [null,...tuning().reverse()]){
+ let row=document.createElement('div')
+ for(let f=start;f<=start+12;f++){
+ let cell=document.createElement('span'),n=mod12(open+f)
+ if(open===null)cell.textContent=f
+ else if(notes.includes(n)){cell.textContent=spell(n);cell.className=n===r?'tonic':'tone'}
+ row.append(cell)
+ }
+ $('neck').append(row)
+ }
+ $('neck').scrollLeft=0
+ $('position').onchange=()=>show(entry)
+ }
+ for(let entry of ranked.slice(0,3).concat(ranked.filter(e=>[minor?11:10,...(minor?[12]:[])].includes(e.i)&&!ranked.slice(0,3).includes(e)))){
+ let btn=document.createElement('button');btn.dataset.id=entry.i;btn.textContent=root+' '+entry.name;btn.onclick=()=>show(entry);$('choices').append(btn)
+ }
+ show(best)
+}
+for(let id of ['basis','range','focusChord'])$(id).onchange=()=>{if(id!=='focusChord')$('focusChord').value='all';recommend()}
+
 function draw(){
+ recommend()
  let d=shift(),sum=key=>pages.reduce((n,p)=>n+p[key],0)
  for(let p of pages)arrange(p,d)
  $('delta').textContent=(d>0?'+':'')+d+' 반음'+(a.value.endsWith('m')!==b.value.endsWith('m')?' · 장단조 성격 유지':'')
@@ -323,7 +447,7 @@ function add(c,items,tabs=[]){
  draw()
 }
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h);return c}
-function reset(){for(let p of pages){p.c.width=p.out.width=0}setZoom(100);if(box.classList.contains("editing"))$("editmode").click();manualKey=false;pages=[];box.replaceChildren();}
+function reset(){$('range').value='all';$('focusChord').value='all';for(let p of pages){p.c.width=p.out.width=0}setZoom(100);if(box.classList.contains("editing"))$("editmode").click();manualKey=false;pages=[];box.replaceChildren();}
 $('file').onchange=e=>{
  const files=[...e.target.files];e.target.value='';loadFiles(files)
 }
@@ -392,7 +516,7 @@ async function loadFiles(files){
  }
  detectKey(files[0].name,header)
  msg.textContent=failed?'일부 자동 인식 실패':''
- }catch(err){console.error(err);msg.textContent='파일을 열 수 없습니다. 암호 없는 PDF 또는 이미지로 시도하세요.'}finally{busy=false}
+ }catch(err){console.error(err);msg.textContent='파일을 열 수 없습니다. 암호 없는 PDF 또는 이미지로 시도하세요.'}finally{busy=false;recommend()}
 }
 draw()
 </script></html>
