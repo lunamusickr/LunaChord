@@ -29,12 +29,11 @@ nav a,#tools a{text-align:center;padding:12px 0;font-weight:600;color:#0b6059;te
 }
 @media screen and (max-width:335px){#strings{grid-template-columns:repeat(3,minmax(0,1fr))}#strings:has(>div:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{#tools,nav{display:none}aside{overflow:visible}article{width:auto}}
-</style>
-<header>☾ &nbsp; LUNA <b>CHORD 1.8</b></header><main id="top"><section><h2>악보 코드 변환</h2><nav><a href="#keys">키 설정</a><a href="#tuning">튜닝</a><a href="#tools">악보</a></nav>
+#status:empty{display:none}#actions{margin-bottom:14px}</style>
+<header>☾ &nbsp; LUNA <b>CHORD 1.9</b></header><main id="top"><section><h2>악보 코드 변환</h2><nav><a href="#keys">키 설정</a><a href="#tuning">튜닝</a><a href="#tools">악보</a></nav>
 <label id=dropzone for=file>눌러서 PDF·이미지 선택 또는 드래그</label><div id=actions><label>＋ 악보 열기<input hidden id=file type=file accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.png,.jpg,.jpeg,.webp" multiple></label><button id=printBtn>인쇄</button><button id=save>PDF 저장</button></div>
-<div aria-live="polite" style="margin:10px 0"><strong id=status></strong><strong id=stats></strong></div>
-<div id=keys><span>원키 <select id=a></select></span><span>목표 키 <select id=b></select></span><strong id=delta></strong><select id=styleKey><option>자동 표기</option><option>♯ 우선</option><option>♭ 우선</option></select><button id=orig>원본 보기</button></div>
-<div style="margin-top:10px"><strong id=keyInfo>악보를 열면 원키를 추정합니다.</strong><button id=restoreKey hidden>자동 추정값으로 복원</button></div>
+<strong id=status aria-live="polite"></strong>
+<div id=keys><span>원키 <select id=a></select></span><span>목표 키 <select id=b></select></span><strong id=delta></strong></div>
 <div id=tuning style="margin-top:16px"><select id=count><option value=6>6현</option><option value=5>5현</option><option value=4>4현</option></select><strong id=tuneName></strong><button id=standard>표준 튜닝 복원</button></div>
 <div id=strings></div>
 <label style="display:block;margin-top:12px"><input type=checkbox id=lift> 최저음보다 낮은 화음만 한 옥타브 올리기</label></section><div id=tools><a href="#top">↑ 설정</a><button id=minus aria-label="축소">−</button><output id=percent>100%</output><button id=plus aria-label="확대">＋</button><button id=editmode>영역 추가</button><button id=export2>저장</button></div><aside></aside></main>
@@ -82,7 +81,7 @@ b.value='D'
 const pc=k=>Math.max(sharp.indexOf(k.replace(/m$/,'')),flat.indexOf(k.replace(/m$/,'')))
 const norm=s=>s.trim().replaceAll('♯','#').replaceAll('♭','b')
 const re=/^([A-G][#b]?)((?:maj|min|dim|aug|sus|add|omit|no|alt|dom|[mMΔø°+(),#b0-9-]|\/\d+)*)(?:\/([A-G][#b]?))?$/
-let manualKey=false,guess=null
+let manualKey=false
 function marked(text,filename=false){
  text=norm(text)
  const hit=text.match(/(?:\b(?:original\s+)?key(?:\s+of)?|원키|조성)\s*[:=：-]?\s*([A-G][#b]?)\s*(major|minor|maj|min|m|장조|단조)?(?![a-z0-9#])/i)
@@ -115,27 +114,21 @@ function fromChords(list){
  let name=(list.some(s=>/^[A-G]b/.test(s))||(!list.some(s=>s.includes('#'))&&(minor?[3,10]:[1,3,8,10]).includes(k))?flat:sharp)[k]
  return name+(minor?'m':'')
 }
-function showKey(){
- $('keyInfo').textContent=(manualKey?'직접 선택 · '+a.value+'  /  ':'')+(guess?'자동 추정 '+guess.key+' · '+guess.source:'원키를 확인해 주세요.')
- $('restoreKey').hidden=!manualKey||!guess
-}
 function detectKey(name,header){
  const printed=marked(header),fileKey=marked(name.replace(/\.[^.]+$/,''),true),harm=fromChords(pages.flatMap(p=>p.items.map(t=>t.s)))
  const key=printed||fileKey||harm
- guess=key?{key,source:printed?'악보 키 표기':fileKey?'파일명':'코드 진행'}:null
  if(key&&!manualKey)a.value=key
- showKey();draw()
+ draw()
 }
-a.addEventListener('change',()=>{manualKey=true;showKey()})
-$('restoreKey').onclick=()=>{manualKey=false;a.value=guess.key;showKey();draw()}
+a.addEventListener('change',()=>{manualKey=true})
 
 function change(s){
  let [,root,suf,bass]=s.match(re),d=pc(b.value)-pc(a.value)
- let f=$('styleKey').selectedIndex,use=f===2||(!f&&(/b/.test(b.value)||['F','Dm','Gm','Cm','Fm'].includes(b.value)))
+ let f=0,use=f===2||(!f&&(/b/.test(b.value)||['F','Dm','Gm','Cm','Fm'].includes(b.value)))
  function note(n){let i=pc(n);if(i<0)i=({'Cb':11,'B#':0,'Fb':4,'E#':5})[n];return !f&&a.value===b.value?n:(use?flat:sharp)[(i+d+12)%12]}
  return note(root)+suf+(bass?'/'+note(bass):'')
 }
-let pages=[],original=false,busy=false
+let pages=[],busy=false
 function shift(){return (pc(b.value)-pc(a.value)+18)%12-6}
 const base=[40,45,50,55,59,64],offsets=[0,0,0,0,0,0]
 function tuning(){return base.slice(0,+$('count').value).map((v,i)=>v+offsets[i])}
@@ -232,25 +225,19 @@ function paintTab(g,p){
 function draw(){
  let d=shift(),sum=key=>pages.reduce((n,p)=>n+p[key],0)
  for(let p of pages)arrange(p,d)
- let all=pages.flatMap(p=>p.tabs),bad=sum('errors')+sum('low')
- $('stats').textContent=all.length?'TAB '+all.length+'개'+(sum('lifted')?' · 옥타브 올림 '+sum('lifted')+'곳':'')+(bad?' · 확인 필요 '+bad+'개':''):''
- $('stats').style.color=bad?'#bb2032':'#116d62'
  $('delta').textContent=(d>0?'+':'')+d+' 반음'+(a.value.endsWith('m')!==b.value.endsWith('m')?' · 장단조 성격 유지':'')
  for(let p of pages){let {c,out,items,tabs}=p;
  let g=out.getContext('2d');g.drawImage(c,0,0)
- if(original)continue
  if(p.tabs.length)paintTab(g,p)
  for(let {x,y,w,h,top=0} of items){g.fillStyle='white';g.fillRect(x-1,y-1-top,w+2,h+2+top)}
  for(let {x,y,w,h,s} of items){g.fillStyle='#164ba3';g.font='bold '+h*1.22+'px Arial';g.textBaseline='middle';g.fillText(change(s),x,y+h*.54,Math.min(out.width-x,w+h*.85))}
  }
 }
-for(let el of [a,b,$('styleKey'),$('lift')])el.onchange=draw
-$('orig').onclick=()=>{original=!original;$('orig').textContent=original?'변환 보기':'원본 보기';draw()}
+for(let el of [a,b,$('lift')])el.onchange=draw
 function ready(){
  if(busy)return false
  if(!pages.length){msg.textContent='먼저 악보를 열어 주세요.';return false}
  if(pages.some(p=>p.low||p.errors))return alert('배치 불가 또는 최저음 미만입니다. 튜닝, 현 수, 키 또는 옥타브 보정을 확인하세요.')
- if(original)$('orig').click()
  return true
 }
 $('printBtn').onclick=()=>{if(ready())window.print()}
@@ -286,7 +273,6 @@ $('save').onclick=()=>{
   link.download='LunaChord_'+a.value+'_'+b.value+'.pdf'
   link.href=URL.createObjectURL(makePDF());document.body.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
-  msg.textContent=pages.length+'쪽 PDF 다운로드를 요청했습니다.'
  }catch{msg.textContent='PDF 생성 실패 · 인쇄 버튼에서 PDF로 저장을 선택해 주세요.'}
 }
 let zoom=100
@@ -316,7 +302,7 @@ function add(c,items,tabs=[]){
  let start,point=e=>{let r=out.getBoundingClientRect();return [(e.clientX-r.left)*out.width/r.width,(e.clientY-r.top)*out.height/r.height]}
  out.onpointercancel=()=>{start=null};out.onpointerdown=e=>{if(!e.isPrimary){start=null;return}start=point(e);out.setPointerCapture(e.pointerId)}
  out.onpointerup=e=>{
- if(!start||original||busy)return
+ if(!start||busy)return
  let [x,y]=start,[u,v]=point(e);start=null
  let hit=p.moves.find(m=>Math.abs(m.t.x-x)<Math.max(m.t.w/2,m.t.h*.61)&&Math.abs(m.y-y)<m.t.h*.425)?.t
  if(hit){
@@ -337,7 +323,7 @@ function add(c,items,tabs=[]){
  draw()
 }
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h);return c}
-function reset(){$('stats').textContent='';for(let p of pages){p.c.width=p.out.width=0}setZoom(100);if(box.classList.contains("editing"))$("editmode").click();manualKey=false;guess=null;showKey();pages=[];box.replaceChildren();if(original)$('orig').click()}
+function reset(){for(let p of pages){p.c.width=p.out.width=0}setZoom(100);if(box.classList.contains("editing"))$("editmode").click();manualKey=false;pages=[];box.replaceChildren();}
 $('file').onchange=e=>{
  const files=[...e.target.files];e.target.value='';loadFiles(files)
 }
@@ -405,7 +391,7 @@ async function loadFiles(files){
  }else{let im=await createImageBitmap(file),z=Math.min(2,2000/im.width,3500/im.height),c=canvas(im.width*z,im.height*z);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();await processPage(c)}
  }
  detectKey(files[0].name,header)
- msg.textContent=pages.length+'쪽 · 코드 후보 '+pages.reduce((n,p)=>n+p.items.length,0)+'개'+(failed?' · 일부 자동 인식 실패':'')
+ msg.textContent=failed?'일부 자동 인식 실패':''
  }catch(err){console.error(err);msg.textContent='파일을 열 수 없습니다. 암호 없는 PDF 또는 이미지로 시도하세요.'}finally{busy=false}
 }
 draw()
